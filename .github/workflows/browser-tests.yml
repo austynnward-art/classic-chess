@@ -11,9 +11,8 @@ concurrency:
   group: browser-tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  e2e:
+  standalone-download:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,29 +27,38 @@ jobs:
           const page = fs.readFileSync("index.html", "utf8");
           const bundle = fs.readFileSync("chess.bundle.js", "utf8");
           const tag = '<script src="./chess.bundle.js"></script>';
-          const standalone = page.replace(tag, "<script>\n" + bundle + "\n</script>");
+          const standalone = page.replace(tag, "<script>\\n" + bundle + "\\n</script>");
           if (standalone === page) throw new Error("Could not find chess bundle script tag");
-          fs.writeFileSync("Rebel-Chess-Studio.html", "<!doctype html>\n" + standalone);
+          fs.writeFileSync("Rebel-Chess-Studio.html", "<!doctype html>\\n" + standalone);
           console.log("Created Rebel-Chess-Studio.html");
           NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rebel-chess-standalone
+          path: Rebel-Chess-Studio.html
+          retention-days: 14
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run build
       - name: Validate application JavaScript
         run: |
           node <<'NODE'
           const fs = require("fs");
           const c = fs.readFileSync("index.html", "utf8");
-          const m = c.match(/<script[^>]*id=["']app-script["'][^>]*>([\s\S]*?)<\/script>/);
+          const m = c.match(/<script[^>]*id=["']app-script["'][^>]*>([\\s\\S]*?)<\\/script>/);
           if (!m) throw new Error("No app script found");
           new Function(m[1]);
           console.log("Application JavaScript syntax OK");
           NODE
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rebel-chess-standalone
-          path: Rebel-Chess-Studio.html
-          retention-days: 14
       - if: always()
         uses: actions/upload-artifact@v4
         with:
