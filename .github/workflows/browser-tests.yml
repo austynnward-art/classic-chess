@@ -27,9 +27,9 @@ jobs:
           const page = fs.readFileSync("index.html", "utf8");
           const bundle = fs.readFileSync("chess.bundle.js", "utf8");
           const tag = '<script src="./chess.bundle.js"></script>';
-          const standalone = page.replace(tag, "<script>\\n" + bundle + "\\n</script>");
+          const standalone = page.replace(tag, "<script>\n" + bundle + "\n</script>");
           if (standalone === page) throw new Error("Could not find chess bundle script tag");
-          fs.writeFileSync("Rebel-Chess-Studio.html", "<!doctype html>\\n" + standalone);
+          fs.writeFileSync("Rebel-Chess-Studio.html", "<!doctype html>\n" + standalone);
           console.log("Created Rebel-Chess-Studio.html");
           NODE
       - uses: actions/upload-artifact@v4
