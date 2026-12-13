@@ -178,7 +178,8 @@ const drills={
 function saveState(){localStorage.setItem("rebelGames",JSON.stringify(saved));localStorage.setItem("rebelProgress",JSON.stringify(progress));renderStats()}
 function showPage(id){
  $$(".page").forEach(p=>p.classList.toggle("active",p.id===id));
- $$(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+ $(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+ $(".topnav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
  renderAllBoards();
  if(id==="lab")renderSaved();
 }
