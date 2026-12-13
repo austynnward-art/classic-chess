@@ -52,9 +52,13 @@ jobs:
           node <<'NODE'
           const fs = require("fs");
           const c = fs.readFileSync("index.html", "utf8");
-          const m = c.match(/<script[^>]*id=["']app-script["'][^>]*>([\\s\\S]*?)<\\/script>/);
-          if (!m) throw new Error("No app script found");
-          new Function(m[1]);
+          const tag = '<script id="app-script">';
+          const start = c.indexOf(tag);
+          if (start < 0) throw new Error("No app script found");
+          const bodyStart = c.indexOf(">", start) + 1;
+          const end = c.indexOf("</script>", bodyStart);
+          if (end < 0) throw new Error("App script closing tag not found");
+          new Function(c.slice(bodyStart, end));
           console.log("Application JavaScript syntax OK");
           NODE
       - run: npx playwright install --with-deps chromium
