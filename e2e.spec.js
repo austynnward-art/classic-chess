@@ -8,3 +8,22 @@ test("lessons and Caro-Kann trainer work",async({page})=>{await openApp(page);aw
 test("PGN export and import work",async({page})=>{await openApp(page);await sq(page,"e2").click();await sq(page,"e4").click();const p=page.waitForEvent("download");await page.getByRole("button",{name:"Export PGN"}).click();expect((await p).suggestedFilename()).toBe("rebel-chess-game.pgn");await page.getByRole("button",{name:"Analysis"}).click();await page.locator("#pgnInput").fill("1. e4 c5 2. Nf3 d6");await page.getByRole("button",{name:"Load PGN"}).click();await page.getByRole("button",{name:"Play"}).click();await expect(page.locator("#moves")).toContainText("e4 c5")});
 test("FEN loader rejects invalid and accepts valid positions",async({page})=>{await openApp(page);await page.getByRole("button",{name:"Analysis"}).click();await page.locator("#fenInput").fill("not a fen");await page.getByRole("button",{name:"Load FEN"}).click();await expect(page.locator("#fenStatus")).toContainText("not valid");await page.locator("#fenInput").fill("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");await page.getByRole("button",{name:"Load FEN"}).click();await expect(page.locator("#fenStatus")).toHaveText("Position loaded.")});
 test("saved games persist locally",async({page})=>{await openApp(page);await sq(page,"e2").click();await sq(page,"e4").click();await page.getByRole("button",{name:"Save game"}).click();await page.reload();await expect(page.locator("#gameCount")).toHaveText("1")});
+
+test("all Caro-Kann sample lines replay legally to the end",async({page})=>{
+ await openApp(page);
+ await page.getByRole("button",{name:"Caro-Kann"}).click();
+ for(const [name,plies] of [["Exchange Variation",14],["Advance Variation",12],["Classical Variation",14]]){
+  await page.getByRole("button",{name}).click();
+  for(let i=0;i<plies;i++) await page.getByRole("button",{name:"Next move"}).click();
+  await expect(page.locator("#caroProgress")).toHaveText("Ply "+plies+" / "+plies);
+ }
+});
+test("Stockfish starts and replies with a legal move",async({page})=>{
+ await openApp(page);
+ await expect(page.locator("#engineStatus")).toContainText("Stockfish 19 Lite ready",{timeout:45000});
+ await page.getByRole("button",{name:"Start computer game"}).click();
+ await page.locator('#board .sq[data-square="e2"]').click();
+ await page.locator('#board .sq[data-square="e4"]').click();
+ await expect.poll(()=>page.locator("#moves").innerText(),{timeout:30000}).not.toBe("1. e4");
+ await expect(page.locator("#board .sq")).toHaveCount(64);
+});
