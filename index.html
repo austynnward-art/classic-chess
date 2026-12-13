@@ -23,7 +23,7 @@
 const $=id=>document.getElementById(id),$$=s=>Array.from(document.querySelectorAll(s));
 const PIECES={w:{p:"♙",n:"♘",b:"♗",r:"♖",q:"♕",k:"♔"},b:{p:"♟",n:"♞",b:"♝",r:"♜",q:"♛",k:"♚"}};
 const ENGINE_BASE="https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/",ENGINE_FILE="stockfish-19-lite-single.js";
-let game=new Chess(),selected=null,flipped=false,lastMove=null,mode="local",engineSide="b",worker=null,engineReady=false,engineStarting=false,engineBusy=false,activeSearch=null,botProfile="starter",caroGame=new Chess(),caroLineIndex=0,caroPly=0,currentLesson=null,toastTimer=null;
+let game=new Chess(),selected=null,flipped=false,lastMove=null,mode="local",userSide="w",engineSide="b",worker=null,engineReady=false,engineStarting=false,engineBusy=false,activeSearch=null,botProfile="starter",caroGame=new Chess(),caroLineIndex=0,caroPly=0,currentLesson=null,toastTimer=null;
 let gamesSaved=JSON.parse(localStorage.getItem("rebelStudioGames")||"[]"),lessonsDone=JSON.parse(localStorage.getItem("rebelStudioLessons")||"[]");
 const CARO=[
 {title:"Exchange Variation",moves:["e4","c6","d4","d5","exd5","cxd5","Bd3","Nc6","c3","Nf6","Bf4","Bg4","Qb3","Qd7"],notes:"A straightforward structure. Develop ...Nc6 and ...Nf6, bring the light-squared bishop out, and watch pressure on b7 and d4.",plan:"Develop naturally. Finish development and look for the right moment for ...e6 or ...Bf5."},
@@ -52,8 +52,8 @@ function afterMove(){renderGame();if(game.isGameOver()){toast($("gameStatus").te
 function resetGame(){game=new Chess();selected=null;lastMove=null;renderGame();if(mode==="engine"&&engineSide==="w")engineMove()}
 function undo(){if(!game.history().length)return;game.undo();if(mode==="engine"&&game.turn()===engineSide&&game.history().length)game.undo();selected=null;lastMove=null;renderGame()}
 $("newGameBtn").onclick=resetGame;$("undoBtn").onclick=undo;$("flipBtn").onclick=()=>{flipped=!flipped;renderGame()};
-$("opponentMode").onchange=e=>{mode=e.target.value;renderGame();if(mode==="engine"&&game.turn()===engineSide)engineMove()};$("engineSide").onchange=e=>{engineSide=e.target.value;resetGame()};$("botProfile").onchange=e=>botProfile=e.target.value;
-$("startEngineBtn").onclick=()=>{mode="engine";$("opponentMode").value="engine";engineSide=$("engineSide").value;botProfile=$("botProfile").value;if(!engineReady){toast("Stockfish is still loading. Try again shortly.");return}resetGame();showView("play")};
+$("opponentMode").onchange=e=>{mode=e.target.value;userSide=$("engineSide").value;engineSide=userSide==="w"?"b":"w";renderGame();if(mode==="engine"&&game.turn()===engineSide)engineMove()};$("engineSide").onchange=e=>{userSide=e.target.value;engineSide=userSide==="w"?"b":"w";resetGame()};$("botProfile").onchange=e=>botProfile=e.target.value;
+$("startEngineBtn").onclick=()=>{mode="engine";$("opponentMode").value="engine";userSide=$("engineSide").value;engineSide=userSide==="w"?"b":"w";botProfile=$("botProfile").value;if(!engineReady){toast("Stockfish is still loading. Try again shortly.");return}resetGame();showView("play")};
 $("saveGameBtn").onclick=()=>{if(!game.history().length)return;gamesSaved.unshift({date:new Date().toISOString(),pgn:game.pgn()});gamesSaved=gamesSaved.slice(0,40);localStorage.setItem("rebelStudioGames",JSON.stringify(gamesSaved));dashboard();toast("Game saved on this device.")};
 function downloadText(name,text,mime){const blob=new Blob([text],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $("exportPgnBtn").onclick=()=>{if(!game.history().length){toast("Play at least one move first.");return}downloadText("rebel-chess-game.pgn",game.pgn()+"\n","application/x-chess-pgn")};
