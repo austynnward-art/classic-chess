@@ -20,6 +20,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - run: npm run build
       - name: Validate application JavaScript
         run: |
           node <<'NODE'
